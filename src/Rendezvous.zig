@@ -15,7 +15,7 @@
 //! relayed datagrams, and it answers no more than it is asked.
 
 const std = @import("std");
-const rv = @import("rendezvous.zig");
+const rv = @import("rendezvous_wire.zig");
 const transport_ = @import("transport.zig");
 const crypto = @import("crypto.zig");
 

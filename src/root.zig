@@ -10,7 +10,7 @@ pub const Connection = @import("Connection.zig");
 pub const Browser = @import("Browser.zig");
 pub const Rendezvous = @import("Rendezvous.zig");
 pub const Nat = @import("Nat.zig");
-pub const rendezvous = @import("rendezvous.zig");
+pub const rendezvous = @import("rendezvous_wire.zig");
 pub const Channel = Connection.Channel;
 pub const Reason = wire.Reason;
 

@@ -21,7 +21,7 @@
 //! session's own datagrams pass as they came.
 
 const std = @import("std");
-const rv = @import("rendezvous.zig");
+const rv = @import("rendezvous_wire.zig");
 const transport_ = @import("transport.zig");
 const crypto = @import("crypto.zig");
 
