@@ -2,7 +2,7 @@
 
 .{
     .name = .fluxion_session,
-    .version = "0.1.1",
+    .version = "0.2.0",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0xca58f2d997cde18c,
     .dependencies = .{},
