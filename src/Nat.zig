@@ -135,7 +135,7 @@ pub fn register(self: *Nat, now: u64, name: []const u8, info: []const u8, player
 fn sayThere(self: *Nat, now: u64) void {
     self.registered_at = now;
     var out: [1 + 8 + 4 + 2 * (1 + rv.max_text)]u8 = undefined;
-    out[0] = @intFromEnum(rv.Kind.register);
+    out[0] = @backingInt(rv.Kind.register);
     std.mem.writeInt(u64, out[1..9], self.protocol, .little);
     std.mem.writeInt(u16, out[9..11], self.players, .little);
     std.mem.writeInt(u16, out[11..13], self.most, .little);
@@ -157,7 +157,7 @@ pub fn search(self: *Nat) void {
 
 fn askPage(self: *Nat, page: u16) void {
     var out: [rv.list_size]u8 = @splat(0);
-    out[0] = @intFromEnum(rv.Kind.list);
+    out[0] = @backingInt(rv.Kind.list);
     std.mem.writeInt(u64, out[1..9], self.protocol, .little);
     std.mem.writeInt(u64, out[9..17], self.nonce, .little);
     std.mem.writeInt(u16, out[17..19], page, .little);
@@ -182,7 +182,7 @@ fn ask(self: *Nat, now: u64) void {
     const id = self.introducing orelse return;
     self.asked_at = now;
     var out: [rv.introduce_size]u8 = @splat(0);
-    out[0] = @intFromEnum(rv.Kind.introduce);
+    out[0] = @backingInt(rv.Kind.introduce);
     std.mem.writeInt(u64, out[1..9], id, .little);
     std.mem.writeInt(u64, out[9..17], self.nonce, .little);
     self.inner.send(&self.rendezvous, &out);
@@ -220,7 +220,7 @@ pub fn update(self: *Nat, now: u64) void {
 
 fn ping(self: *Nat, to: Address) void {
     var out: [rv.ping_size]u8 = @splat(0);
-    out[0] = @intFromEnum(rv.Kind.ping);
+    out[0] = @backingInt(rv.Kind.ping);
     self.inner.send(&to, &out);
 }
 
@@ -230,7 +230,7 @@ fn send(ptr: *anyopaque, to: *const Address, data: []const u8) void {
     if (data.len > transport_.max_datagram) return;
     var out: [rv.max_datagram]u8 = undefined;
     // To a server joined through the rendezvous, or to a player it carries.
-    out[0] = @intFromEnum(if (whose[0] == 1) rv.Kind.to_server else rv.Kind.to_client);
+    out[0] = @backingInt(if (whose[0] == 1) rv.Kind.to_server else rv.Kind.to_client);
     std.mem.writeInt(u64, out[1..9], whose[1], .little);
     @memcpy(out[9 .. 9 + data.len], data);
     self.inner.send(&self.rendezvous, out[0 .. 9 + data.len]);

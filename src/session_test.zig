@@ -185,7 +185,7 @@ test "a forged response, a request of another game and a short one get nothing" 
 
     // Another game's request, and one not padded: no challenge comes back.
     var request: [session.wire.request_size]u8 = @splat(0);
-    request[0] = @intFromEnum(session.wire.Kind.request);
+    request[0] = @backingInt(session.wire.Kind.request);
     std.mem.writeInt(u64, request[1..9], protocol + 1, .little);
     attacker.send(&world.server_end.address, &request);
     std.mem.writeInt(u64, request[1..9], protocol, .little);
@@ -196,13 +196,13 @@ test "a forged response, a request of another game and a short one get nothing" 
 
     // A response with a made-up cookie: no slot, no answer.
     var response: [session.wire.response_head + session.crypto.tag_length]u8 = @splat(0);
-    response[0] = @intFromEnum(session.wire.Kind.response);
+    response[0] = @backingInt(session.wire.Kind.response);
     std.mem.writeInt(u64, response[1..9], protocol, .little);
     response[9] = 9;
     attacker.send(&world.server_end.address, &response);
     // A data packet from an address with no slot.
     var data: [64]u8 = @splat(0);
-    data[0] = @intFromEnum(session.wire.Kind.data);
+    data[0] = @backingInt(session.wire.Kind.data);
     attacker.send(&world.server_end.address, &data);
     world.tick(ms);
     world.tick(ms);

@@ -96,7 +96,7 @@ pub fn connect(self: *Client, io: std.Io, now: u64, address: Address, hello: []c
 /// Off the server, and the server told.
 pub fn disconnect(self: *Client, now: u64) void {
     if (self.connection) |*c| {
-        if (self.state == .connected) c.sayGone(now, self.transport, &self.server, @intFromEnum(Reason.left));
+        if (self.state == .connected) c.sayGone(now, self.transport, &self.server, @backingInt(Reason.left));
     }
     self.forget();
 }
@@ -113,7 +113,7 @@ pub fn rtt(self: *const Client) ?f64 {
 
 fn request(self: *Client, now: u64) void {
     var out: [wire.request_size]u8 = @splat(0);
-    out[0] = @intFromEnum(wire.Kind.request);
+    out[0] = @backingInt(wire.Kind.request);
     std.mem.writeInt(u64, out[1..9], self.config.protocol, .little);
     @memcpy(out[9..41], &self.pair.public_key);
     self.transport.send(&self.server, &out);
@@ -122,7 +122,7 @@ fn request(self: *Client, now: u64) void {
 
 fn respond(self: *Client, now: u64) void {
     var out: [wire.response_head + wire.max_hello + crypto.tag_length]u8 = undefined;
-    out[0] = @intFromEnum(wire.Kind.response);
+    out[0] = @backingInt(wire.Kind.response);
     std.mem.writeInt(u64, out[1..9], self.config.protocol, .little);
     @memcpy(out[9..41], &self.pair.public_key);
     @memcpy(out[41..57], &self.cookie);
@@ -165,9 +165,9 @@ pub fn update(self: *Client, now: u64) void {
         .connected => {
             const c = &self.connection.?;
             if (c.said_gone) |reason| {
-                self.end(@enumFromInt(reason));
+                self.end(@fromBackingInt(reason));
             } else if (c.broken) {
-                c.sayGone(now, self.transport, &self.server, @intFromEnum(Reason.broken));
+                c.sayGone(now, self.transport, &self.server, @backingInt(Reason.broken));
                 self.end(.broken);
             } else if (c.timedOut(now)) {
                 self.end(.timed_out);
@@ -179,7 +179,7 @@ pub fn update(self: *Client, now: u64) void {
 }
 
 fn take(self: *Client, now: u64, data: []const u8) void {
-    switch (@as(wire.Kind, @enumFromInt(data[0]))) {
+    switch (@as(wire.Kind, @fromBackingInt(data[0]))) {
         .challenge => {
             if (self.state != .requesting or data.len != wire.challenge_size or wire.protocolOf(data) != self.config.protocol) return;
             const public = data[9..41].*;
@@ -196,7 +196,7 @@ fn take(self: *Client, now: u64, data: []const u8) void {
             if (self.state != .responding or data.len != wire.sealed_overhead + 1 or wire.numberOf(data) != 0) return;
             var reason: [1]u8 = undefined;
             _ = crypto.open(&reason, data[9..], &wire.associated(.denied, self.config.protocol), 0, self.keys.receive) catch return;
-            self.end(@enumFromInt(reason[0]));
+            self.end(@fromBackingInt(reason[0]));
         },
         .data => {
             if (self.state == .responding) {

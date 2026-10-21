@@ -92,7 +92,7 @@ refused: u64 = 0,
 pub fn init(gpa: std.mem.Allocator, io: std.Io, out: Transport, config: Config) !Server {
     std.debug.assert(config.max_clients > 0);
     const pair = if (config.secret_key) |key|
-        X25519.KeyPair{ .secret_key = key, .public_key = try X25519.recoverPublicKey(key) }
+        X25519.KeyPair{ .secret_key = key, .public_key = X25519.recoverPublicKey(key) }
     else
         X25519.KeyPair.generate(io);
     var cookie_secret: crypto.Key = undefined;
@@ -203,7 +203,7 @@ pub fn update(self: *Server, now: u64) void {
     for (self.slots, 0..) |slot, i| {
         const c = slot.connection orelse continue;
         if (c.said_gone) |reason| {
-            self.drop(now, @intCast(i), @enumFromInt(reason), false);
+            self.drop(now, @intCast(i), @fromBackingInt(reason), false);
         } else if (c.broken) {
             self.drop(now, @intCast(i), .broken, true);
         } else if (c.timedOut(now)) {
@@ -215,7 +215,7 @@ pub fn update(self: *Server, now: u64) void {
 }
 
 fn take(self: *Server, now: u64, from: Address, data: []const u8) void {
-    switch (@as(wire.Kind, @enumFromInt(data[0]))) {
+    switch (@as(wire.Kind, @fromBackingInt(data[0]))) {
         .data => {
             const slot = self.slotOf(from) orelse {
                 self.refused += 1;
@@ -244,7 +244,7 @@ fn challenge(self: *Server, now: u64, from: Address, data: []const u8) void {
     }
     const public = data[9..41].*;
     var out: [wire.challenge_size]u8 = undefined;
-    out[0] = @intFromEnum(wire.Kind.challenge);
+    out[0] = @backingInt(wire.Kind.challenge);
     std.mem.writeInt(u64, out[1..9], self.config.protocol, .little);
     @memcpy(out[9..41], &self.public_key);
     @memcpy(out[41..57], &crypto.cookie(self.cookie_secret, from, public, now / crypto.cookie_period_ns));
@@ -297,7 +297,7 @@ fn respond(self: *Server, now: u64, from: Address, data: []const u8) void {
 fn deny(self: *Server, to: Address, keys: *crypto.Keys, reason: Reason) void {
     defer keys.wipe();
     var out: [wire.sealed_overhead + 1]u8 = undefined;
-    const packet = wire.sealPacket(&out, .denied, self.config.protocol, 0, &.{@intFromEnum(reason)}, keys.send);
+    const packet = wire.sealPacket(&out, .denied, self.config.protocol, 0, &.{@backingInt(reason)}, keys.send);
     self.transport.send(&to, packet);
 }
 
@@ -307,7 +307,7 @@ fn answer(self: *Server, from: Address, data: []const u8) void {
         return;
     }
     var out: [wire.query_size]u8 = undefined;
-    out[0] = @intFromEnum(wire.Kind.answer);
+    out[0] = @backingInt(wire.Kind.answer);
     @memcpy(out[1..17], data[1..17]);
     std.mem.writeInt(u16, out[17..19], self.clients(), .little);
     std.mem.writeInt(u16, out[19..21], self.config.max_clients, .little);
@@ -324,7 +324,7 @@ fn answer(self: *Server, from: Address, data: []const u8) void {
 fn drop(self: *Server, now: u64, client: u16, reason: Reason, tell: bool) void {
     const slot = &self.slots[client];
     const c = slot.connection.?;
-    if (tell) c.sayGone(now, self.transport, &slot.address, @intFromEnum(reason));
+    if (tell) c.sayGone(now, self.transport, &slot.address, @backingInt(reason));
     c.deinit();
     self.gpa.destroy(c);
     slot.* = .{};

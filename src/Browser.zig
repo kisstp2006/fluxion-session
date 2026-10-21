@@ -66,7 +66,7 @@ pub fn search(self: *Browser, io: std.Io, now: u64, to: Address) void {
 /// The same search asked of one more address too: a server known by name.
 pub fn ask(self: *Browser, to: Address) void {
     var out: [wire.query_size]u8 = @splat(0);
-    out[0] = @intFromEnum(wire.Kind.query);
+    out[0] = @backingInt(wire.Kind.query);
     std.mem.writeInt(u64, out[1..9], self.protocol, .little);
     std.mem.writeInt(u64, out[9..17], self.nonce, .little);
     self.transport.send(&to, &out);
@@ -83,7 +83,7 @@ pub fn update(self: *Browser, now: u64) void {
 }
 
 fn take(self: *Browser, now: u64, from: Address, data: []const u8) void {
-    if (data.len < 23 or data.len > wire.query_size or data[0] != @intFromEnum(wire.Kind.answer)) return;
+    if (data.len < 23 or data.len > wire.query_size or data[0] != @backingInt(wire.Kind.answer)) return;
     if (wire.protocolOf(data) != self.protocol or std.mem.readInt(u64, data[9..17], .little) != self.nonce) return;
     var found: Found = .{
         .address = from,

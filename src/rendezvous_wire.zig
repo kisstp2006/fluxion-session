@@ -57,7 +57,7 @@ pub const Kind = enum(u8) {
 
     pub fn of(data: []const u8) ?Kind {
         if (data.len == 0 or data[0] < 65 or data[0] > 77) return null;
-        return @enumFromInt(data[0]);
+        return @fromBackingInt(data[0]);
     }
 };
 

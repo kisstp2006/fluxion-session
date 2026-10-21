@@ -43,7 +43,7 @@ pub const sealed_overhead = 1 + 8 + crypto.tag_length;
 /// protocol, so a packet of another game, or another kind, never opens.
 pub fn associated(kind: Kind, protocol: u64) [9]u8 {
     var ad: [9]u8 = undefined;
-    ad[0] = @intFromEnum(kind);
+    ad[0] = @backingInt(kind);
     std.mem.writeInt(u64, ad[1..9], protocol, .little);
     return ad;
 }
@@ -51,7 +51,7 @@ pub fn associated(kind: Kind, protocol: u64) [9]u8 {
 /// `plain` sealed as a packet of `kind` numbered `number`, into `out`.
 pub fn sealPacket(out: []u8, kind: Kind, protocol: u64, number: u64, plain: []const u8, key: crypto.Key) []u8 {
     const len = 9 + plain.len + crypto.tag_length;
-    out[0] = @intFromEnum(kind);
+    out[0] = @backingInt(kind);
     std.mem.writeInt(u64, out[1..9], number, .little);
     crypto.seal(out[9..len], plain, &associated(kind, protocol), number, key);
     return out[0..len];

@@ -232,7 +232,7 @@ pub fn send(self: *Connection, channel: Channel, data: []const u8) SendError!voi
             errdefer self.pending.shrinkRetainingCapacity(start);
             var head: [message_head]u8 = undefined;
             const id = if (channel == .sequenced) self.sequenced_next else null;
-            const framed = frame(&head, @intFromEnum(channel), id, null, data.len);
+            const framed = frame(&head, @backingInt(channel), id, null, data.len);
             try self.pending.appendSlice(self.gpa, framed);
             try self.pending.appendSlice(self.gpa, data);
             try self.pending_ends.append(self.gpa, @intCast(self.pending.items.len));
@@ -321,7 +321,7 @@ pub fn flush(self: *Connection, now: u64, out: Transport, to: *const Address) vo
                 if (now -| when < resend_after) continue;
             }
             var head: [message_head]u8 = undefined;
-            const framed = frame(&head, @intFromEnum(Channel.reliable), scan, if (o.pieces > 0) .{ o.index, o.pieces } else null, o.data.len);
+            const framed = frame(&head, @backingInt(Channel.reliable), scan, if (o.pieces > 0) .{ o.index, o.pieces } else null, o.data.len);
             if (at + framed.len + o.data.len > plain.len) break;
             @memcpy(plain[at..][0..framed.len], framed);
             at += framed.len;
@@ -373,7 +373,7 @@ fn writeControl(self: *Connection, out: []u8, kind: Control, value: u16) usize {
     var head: [message_head]u8 = undefined;
     const framed = frame(&head, control, null, null, 3);
     @memcpy(out[0..framed.len], framed);
-    out[framed.len] = @intFromEnum(kind);
+    out[framed.len] = @backingInt(kind);
     std.mem.writeInt(u16, out[framed.len + 1 ..][0..2], value, .little);
     return framed.len + 3;
 }
@@ -408,7 +408,7 @@ fn lostOne(self: *Connection, lost: bool) void {
 /// end, or come before, is refused and changes nothing.
 pub fn receive(self: *Connection, now: u64, packet: []const u8) ReceiveError!void {
     errdefer self.stats.refused_packets += 1;
-    if (packet.len < wire.sealed_overhead + ack_size or packet[0] != @intFromEnum(wire.Kind.data)) return error.Malformed;
+    if (packet.len < wire.sealed_overhead + ack_size or packet[0] != @backingInt(wire.Kind.data)) return error.Malformed;
     const number = wire.numberOf(packet);
     if (!self.replay.fresh(number)) return error.Replayed;
     var buffer: [wire.max_datagram]u8 = undefined;
@@ -513,7 +513,7 @@ fn read(self: *Connection, messages: []const u8) ReceiveError!void {
             3 => {
                 if (len != 3) return error.Malformed;
                 const value = std.mem.readInt(u16, data[1..3], .little);
-                switch (@as(Control, @enumFromInt(data[0]))) {
+                switch (@as(Control, @fromBackingInt(data[0]))) {
                     .accepted => self.accepted = value,
                     .disconnect => self.said_gone = @truncate(value),
                     _ => return error.Malformed,

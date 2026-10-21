@@ -153,7 +153,7 @@ fn register(self: *Rendezvous, now: u64, from: Address, data: []const u8) void {
     @memcpy(server.info[0..info[0].len], info[0]);
     server.seen = now;
     var out: [1 + 8 + 18]u8 = undefined;
-    out[0] = @intFromEnum(rv.Kind.registered);
+    out[0] = @backingInt(rv.Kind.registered);
     std.mem.writeInt(u64, out[1..9], server.id, .little);
     rv.putAddress(out[9..27], from);
     self.transport.send(&from, &out);
@@ -165,7 +165,7 @@ fn list(self: *Rendezvous, from: Address, data: []const u8) void {
     const nonce = std.mem.readInt(u64, data[9..17], .little);
     const page = std.mem.readInt(u16, data[17..19], .little);
     var out: [rv.list_size]u8 = undefined;
-    out[0] = @intFromEnum(rv.Kind.listed);
+    out[0] = @backingInt(rv.Kind.listed);
     std.mem.writeInt(u64, out[1..9], nonce, .little);
     std.mem.writeInt(u16, out[9..11], page, .little);
     var total: u16 = 0;
@@ -197,20 +197,20 @@ fn introduce(self: *Rendezvous, from: Address, data: []const u8) void {
     const server = self.serverById(id) orelse return self.unknown(from, id);
     // The player told where the server is; the server, where the player is.
     var peer: [1 + 8 + 8 + 18]u8 = undefined;
-    peer[0] = @intFromEnum(rv.Kind.peer);
+    peer[0] = @backingInt(rv.Kind.peer);
     std.mem.writeInt(u64, peer[1..9], nonce, .little);
     std.mem.writeInt(u64, peer[9..17], id, .little);
     rv.putAddress(peer[17..35], server.address);
     self.transport.send(&from, &peer);
     var punch: [1 + 18]u8 = undefined;
-    punch[0] = @intFromEnum(rv.Kind.punch);
+    punch[0] = @backingInt(rv.Kind.punch);
     rv.putAddress(punch[1..19], from);
     self.transport.send(&server.address, &punch);
 }
 
 fn unknown(self: *Rendezvous, to: Address, id: u64) void {
     var out: [9]u8 = undefined;
-    out[0] = @intFromEnum(rv.Kind.unknown);
+    out[0] = @backingInt(rv.Kind.unknown);
     std.mem.writeInt(u64, out[1..9], id, .little);
     self.transport.send(&to, &out);
 }
@@ -244,7 +244,7 @@ fn toServer(self: *Rendezvous, now: u64, from: Address, data: []const u8) void {
     };
     if (!self.allowed(now, link, data.len, true)) return self.drop();
     var out: [rv.max_datagram]u8 = undefined;
-    out[0] = @intFromEnum(rv.Kind.from_client);
+    out[0] = @backingInt(rv.Kind.from_client);
     std.mem.writeInt(u64, out[1..9], link.token, .little);
     @memcpy(out[9..data.len], data[9..]);
     self.relayed += 1;
@@ -267,7 +267,7 @@ fn toClient(self: *Rendezvous, now: u64, from: Address, data: []const u8) void {
     if (!crypto.sameAddress(server.address, from)) return self.drop();
     if (!self.allowed(now, link, data.len, false)) return self.drop();
     var out: [rv.max_datagram]u8 = undefined;
-    out[0] = @intFromEnum(rv.Kind.from_server);
+    out[0] = @backingInt(rv.Kind.from_server);
     std.mem.writeInt(u64, out[1..9], link.server, .little);
     @memcpy(out[9..data.len], data[9..]);
     self.relayed += 1;
