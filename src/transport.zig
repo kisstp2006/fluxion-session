@@ -42,15 +42,40 @@ pub const Transport = struct {
 
 /// A UDP socket. What fails to go - a host that cannot be reached, a full
 /// buffer - is counted and let go, as UDP lets it go anyway.
+///
+/// What came is asked for with no time to wait. Where the Io cannot wait
+/// with a timeout - Windows, with Zig 0.17, whose receive only blocks - a
+/// task of its own waits in the socket's receive instead, from the first
+/// time it is asked, and hands each datagram over. It holds a pointer to
+/// the socket, which therefore stays where it is once its `transport` is
+/// taken - as that already asks.
 pub const Udp = struct {
     io: Io,
     socket: Io.net.Socket,
     failed_sends: u64 = 0,
+    /// The task that waits for datagrams, where one is needed.
+    waiter: ?Waiter = null,
 
     pub const Options = struct {
         /// Whether datagrams may go to a broadcast address: what finds
         /// servers on a LAN.
         broadcast: bool = false,
+    };
+
+    /// How many datagrams the task holds for `receive` before it waits for
+    /// room; the socket's own buffer holds those after them.
+    const handed_over = 32;
+
+    const Arrived = struct {
+        from: Address,
+        len: u16,
+        bytes: [max_datagram]u8,
+    };
+
+    const Waiter = struct {
+        task: Io.Future(void),
+        queue: Io.Queue(Arrived),
+        slots: [handed_over]Arrived,
     };
 
     /// A socket on `address`: port 0 for any free one, `socket.address`
@@ -60,6 +85,9 @@ pub const Udp = struct {
     }
 
     pub fn close(self: *Udp) void {
+        // The task first: it waits on the socket.
+        if (self.waiter) |*waiter| waiter.task.cancel(self.io);
+        self.waiter = null;
         self.socket.close(self.io);
     }
 
@@ -80,6 +108,7 @@ pub const Udp = struct {
 
     fn receive(ptr: *anyopaque, buffer: []u8) ?Datagram {
         const self: *Udp = @ptrCast(@alignCast(ptr));
+        if (self.waiter) |*waiter| return take(waiter, self.io, buffer);
         const now: Io.Timeout = .{ .duration = .{ .raw = .fromNanoseconds(0), .clock = .awake } };
         // A datagram refused on the way - a port that is closed - says so
         // to the next receive; it is skipped, not taken for the end.
@@ -87,11 +116,63 @@ pub const Udp = struct {
         while (tries < 8) : (tries += 1) {
             const message = self.socket.receiveTimeout(self.io, buffer, now) catch |err| switch (err) {
                 error.Timeout => return null,
+                error.ConcurrencyUnavailable => return self.startWaiting(buffer),
                 else => continue,
             };
             return .{ .from = message.from, .data = message.data };
         }
         return null;
+    }
+
+    /// The task that waits in the socket's receive, started, and what it
+    /// has taken. Where the Io cannot run one either, nothing can be taken
+    /// without waiting, and nothing is.
+    fn startWaiting(self: *Udp, buffer: []u8) ?Datagram {
+        self.waiter = .{ .task = undefined, .queue = undefined, .slots = undefined };
+        const waiter = &self.waiter.?;
+        waiter.queue = .init(&waiter.slots);
+        waiter.task = self.io.concurrent(wait, .{self}) catch {
+            self.waiter = null;
+            return null;
+        };
+        return take(waiter, self.io, buffer);
+    }
+
+    /// The next datagram the task handed over, if there is one. One larger
+    /// than `buffer` is let go, as the socket's own receive refuses it.
+    fn take(waiter: *Waiter, io: Io, buffer: []u8) ?Datagram {
+        var arrived: [1]Arrived = undefined;
+        while ((waiter.queue.getUncancelable(io, &arrived, 0) catch return null) == 1) {
+            const one = &arrived[0];
+            if (one.len > buffer.len) continue;
+            @memcpy(buffer[0..one.len], one.bytes[0..one.len]);
+            return .{ .from = one.from, .data = buffer[0..one.len] };
+        }
+        return null;
+    }
+
+    /// The task's own: each datagram waited for, and handed over, until
+    /// the socket is closed.
+    fn wait(self: *Udp) void {
+        const waiter = &self.waiter.?;
+        var arrived: Arrived = undefined;
+        while (true) {
+            const message = self.socket.receive(self.io, &arrived.bytes) catch |err| switch (err) {
+                error.Canceled => return,
+                // Refused on the way, or too large: skipped, as `receive`
+                // skips them.
+                error.PortUnreachable, error.ConnectionResetByPeer, error.MessageOversize => continue,
+                // What may last - the network gone - is not asked again at
+                // once.
+                else => {
+                    self.io.sleep(.fromMilliseconds(10), .awake) catch return;
+                    continue;
+                },
+            };
+            arrived.from = message.from;
+            arrived.len = @intCast(message.data.len);
+            waiter.queue.putOne(self.io, arrived) catch return;
+        }
     }
 };
 
@@ -330,12 +411,35 @@ test "a UDP socket sends and takes, never waiting" {
     var buffer: [max_datagram]u8 = undefined;
     try testing.expect(a.transport().receive(&buffer) == null);
     b.transport().send(&a.socket.address, "hello");
-    // Over loopback it is there at once, or a moment later.
+    // Over loopback it is there at once, or a moment later: a second at
+    // the most, never a receive that waits.
     var got: ?Datagram = null;
     for (0..1000) |_| {
         got = a.transport().receive(&buffer);
         if (got != null) break;
+        try io.sleep(.fromMilliseconds(1), .awake);
     }
     try testing.expectEqualStrings("hello", got.?.data);
     try testing.expectEqual(b.port(), got.?.from.getPort());
+}
+
+test "a UDP socket takes a burst larger than it hands over at once, all of it, in order" {
+    const io = testing.io;
+    var a = try Udp.open(io, .{ .ip4 = .loopback(0) }, .{});
+    defer a.close();
+    var b = try Udp.open(io, .{ .ip4 = .loopback(0) }, .{});
+    defer b.close();
+    var buffer: [max_datagram]u8 = undefined;
+    _ = a.transport().receive(&buffer);
+    const burst = 3 * Udp.handed_over;
+    for (0..burst) |i| b.transport().send(&a.socket.address, &.{@intCast(i)});
+    var next: usize = 0;
+    var rounds: usize = 0;
+    while (next < burst and rounds < 1000) : (rounds += 1) {
+        while (a.transport().receive(&buffer)) |got| : (next += 1) {
+            try testing.expectEqualSlices(u8, &.{@intCast(next)}, got.data);
+        }
+        try io.sleep(.fromMilliseconds(1), .awake);
+    }
+    try testing.expectEqual(burst, next);
 }
