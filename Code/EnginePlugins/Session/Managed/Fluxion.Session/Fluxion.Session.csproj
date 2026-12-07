@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PackageId>Fluxion.Session</PackageId>
+    <Version>0.3.0</Version>
+    <Description>C# layer over the Fluxion Session C core: sealed game sessions over UDP, LAN search, and a rendezvous through NATs.</Description>
+    <!-- Where the shared library is: `zig build native` puts it in zig-out/bin (Windows) or zig-out/lib. -->
+    <FluxionSessionNativeDir Condition="'$(FluxionSessionNativeDir)' == '' and '$(OS)' == 'Windows_NT'">$(MSBuildThisFileDirectory)../../../../../zig-out/bin</FluxionSessionNativeDir>
+    <FluxionSessionNativeDir Condition="'$(FluxionSessionNativeDir)' == ''">$(MSBuildThisFileDirectory)../../../../../zig-out/lib</FluxionSessionNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(FluxionSessionNativeDir)/*fluxion_session.so;$(FluxionSessionNativeDir)/*fluxion_session.dylib;$(FluxionSessionNativeDir)/*fluxion_session.dll"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
