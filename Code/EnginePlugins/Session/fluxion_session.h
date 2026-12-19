@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Fluxion Session: sessions for networked games, over UDP. A server that
  * clients join, every packet sealed, and three channels a message can go on.
  *

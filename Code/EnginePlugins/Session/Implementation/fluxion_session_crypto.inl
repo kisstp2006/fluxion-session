@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What keeps a session's packets its own: SHA-256 with HMAC and HKDF, the
  * ChaCha20-Poly1305 seal (RFC 8439) and X25519 (RFC 7748), each the library's
  * own. ChaCha20 runs four or eight blocks side by side in the compiler's

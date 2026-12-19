@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A client: joins one server, by its address, and speaks to it over a
  * connection once taken in. One that knows the server's public key gives it,
  * and no one between the two can stand in for the server; without it, the

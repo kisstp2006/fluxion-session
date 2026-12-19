@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Where datagrams go: a UDP socket, and a network in memory for tests. */
 
 bool fx_session_address_parse(const char *text, uint16_t port, fx_session_address *out) {

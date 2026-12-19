@@ -193,4 +193,4 @@ library.
 
 ## Licence
 
-BSD 2-Clause. See [LICENSE](LICENSE).
+MIT OR Apache-2.0, at your option. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 <*
  Fluxion Session for C3: sessions for networked games over UDP through the C
  core (../fluxion_session.h) - a server that clients join, every packet

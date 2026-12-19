@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The C API, end to end: sealing against known answers, bits, a connection
  * through loss, a server and its clients over a network in memory and over
  * real UDP sockets, and a rendezvous between NATs. */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A server: clients join it in slots, each with a connection of its own.
  *
  * Joining is a handshake of two round trips. A client asks with its public

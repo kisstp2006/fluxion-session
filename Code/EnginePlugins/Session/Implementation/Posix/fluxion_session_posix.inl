@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Linux, Android and the BSDs: the system's randomness and a UDP socket that
  * never waits. */
 #include <arpa/inet.h>

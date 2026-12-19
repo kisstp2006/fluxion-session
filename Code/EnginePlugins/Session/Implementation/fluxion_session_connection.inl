@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* One end of a session once its keys are agreed: messages in, datagrams out,
  * and back.
  *

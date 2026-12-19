@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* fluxion-rendezvous: a rendezvous server, for a machine the internet can
  * reach - a VPS, a forwarded port at home. Games' servers say they are there,
  * players find and are introduced to them, and it carries the sessions no NAT

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Finding servers: on a LAN by a query anyone answers, and across the
  * internet by a rendezvous server, which the servers of a game tell they are
  * there, which introduces players to them, and which carries the sessions no

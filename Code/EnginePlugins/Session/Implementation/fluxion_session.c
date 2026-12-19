@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Fluxion Session's core. The platform's part - randomness and the UDP
  * socket - is in Win/ and Posix/; the sealing in fluxion_session_crypto.inl;
  * the rest is here, the same everywhere. */

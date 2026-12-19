@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Windows: the system's randomness (BCryptGenRandom) and a Winsock UDP
  * socket that never waits. */
 #ifndef WIN32_LEAN_AND_MEAN

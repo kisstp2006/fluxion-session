@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A session's costs, timed: packing a snapshot into bits and reading it back,
  * sealing and opening a datagram, a client joining (the key agreement
  * included), a server's tick with sixteen clients, and a large reliable

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C3 module: bits there and back, a seal, a client joining a server over
 // a network in memory, and a session relayed between two NATs. Run with
 // `zig build test-c3 -Dc3c=<path>`.
